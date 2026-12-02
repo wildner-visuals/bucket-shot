@@ -1,0 +1,233 @@
+/* Bucket Shot: Shotlist-App. Daten nur lokal (localStorage), Austausch per JSON. */
+(() => {
+  'use strict';
+  const KEY = 'bucketshot.v1';
+  const KATS = ['Ankunft', 'Unterkunft', 'Essen & Trinken', 'Aktivität', 'Landschaft', 'Menschen', 'Instagram-Spot', 'Drohne', 'B-Roll', 'Intro / Outro', 'Sonstiges'];
+  const $app = document.getElementById('app');
+  let db = lade();
+  let ansicht = { projekt: null, tab: 'shots', filter: 'alle' };
+
+  function lade() {
+    try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.projekte)) return d; } catch (e) {}
+    return { projekte: [] };
+  }
+  const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Speichern nicht möglich'); } };
+  const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const projekt = () => db.projekte.find((p) => p.id === ansicht.projekt);
+
+  function h(tag, attrs, ...kinder) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === 'class') n.className = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if (v === true) n.setAttribute(k, '');
+      else if (v !== false && v != null) n.setAttribute(k, v);
+    }
+    kinder.flat().forEach((c) => { if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(c)); });
+    return n;
+  }
+  function toast(t) {
+    const el = document.getElementById('toast'); el.textContent = t; el.hidden = false;
+    clearTimeout(toast.z); toast.z = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+  const datum = (s) => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${+d}.${+m}.${y}`; };
+  function zeitraum(p) {
+    if (p.von && p.bis) return `${datum(p.von)} – ${datum(p.bis)}`;
+    return datum(p.von || p.bis) || 'Zeitraum offen';
+  }
+  function countdown(p) {
+    if (!p.von) return '';
+    const heute = new Date(); heute.setHours(0, 0, 0, 0);
+    const von = new Date(p.von + 'T00:00'); const bis = new Date((p.bis || p.von) + 'T00:00');
+    const tage = Math.round((von - heute) / 864e5);
+    if (tage > 1) return `in ${tage} Tagen`;
+    if (tage === 1) return 'morgen';
+    if (heute <= bis) return 'läuft gerade';
+    return 'vorbei';
+  }
+  function stand(p) {
+    const ges = p.shots.length, fertig = p.shots.filter((s) => s.fertig).length;
+    return { ges, fertig, prozent: ges ? Math.round((fertig / ges) * 100) : 0 };
+  }
+
+  // ---------- Startseite ----------
+  function startseite() {
+    const kopf = h('div', {}, h('h1', {}, 'Bucket Shot'),
+      h('p', { class: 'sub' }, 'Shotlists für deine Videos'));
+    const liste = db.projekte.length
+      ? db.projekte.map((p) => {
+          const s = stand(p);
+          return h('div', { class: 'karte', onclick: () => { ansicht = { projekt: p.id, tab: 'shots', filter: 'alle' }; zeige(); } },
+            h('div', { class: 't' }, p.name),
+            h('div', { class: 'sub' }, [p.ort, zeitraum(p), countdown(p)].filter(Boolean).join(' · ')),
+            h('div', { class: 'balken' + (s.ges && s.fertig === s.ges ? ' fertig' : '') }, h('i', { style: `width:${s.prozent}%` })),
+            h('div', { class: 'zahl' }, `${s.fertig} von ${s.ges} Shots im Kasten`));
+        })
+      : [h('div', { class: 'leer' }, 'Noch kein Projekt. Leg eins an oder lass dir von Claude Shot-Ideen liefern und füge sie über „Import“ ein.')];
+    $app.replaceChildren(kopf,
+      h('div', { class: 'knoepfe' },
+        h('button', { class: 'btn primary', onclick: () => projektDialog() }, '+ Neues Projekt'),
+        h('button', { class: 'btn', onclick: datenDialog }, 'Import / Export'),
+        !db.projekte.length && h('button', { class: 'btn', onclick: beispiel }, 'Beispiel laden')),
+      h('div', { style: 'margin-top:14px' }, liste));
+  }
+
+  // ---------- Projektseite ----------
+  function projektseite() {
+    const p = projekt();
+    if (!p) { ansicht.projekt = null; return startseite(); }
+    const s = stand(p);
+    const kopf = h('div', {},
+      h('button', { class: 'zurueck', onclick: () => { ansicht.projekt = null; zeige(); } }, '‹ Alle Projekte'),
+      h('h1', {}, p.name),
+      h('p', { class: 'sub' }, [p.ort, zeitraum(p), countdown(p), p.mit && 'mit ' + p.mit].filter(Boolean).join(' · ')),
+      h('div', { class: 'balken' + (s.ges && s.fertig === s.ges ? ' fertig' : '') }, h('i', { style: `width:${s.prozent}%` })),
+      h('div', { class: 'zahl' }, `${s.fertig} von ${s.ges} im Kasten · ${s.ges - s.fertig} offen`),
+      h('div', { class: 'tabs', role: 'tablist' },
+        ['shots', 'infos'].map((t) => h('button', { class: 'tab', role: 'tab', 'aria-selected': ansicht.tab === t, onclick: () => { ansicht.tab = t; zeige(); } }, t === 'shots' ? 'Shots' : 'Infos & Ideen'))));
+    const inhalt = ansicht.tab === 'shots' ? shotsTab(p) : infosTab(p);
+    $app.replaceChildren(kopf, inhalt);
+  }
+
+  function shotsTab(p) {
+    const feld = h('input', { type: 'text', placeholder: 'Neuer Shot / B-Roll …', enterkeyhint: 'done', autocomplete: 'off' });
+    const kat = h('select', { 'aria-label': 'Kategorie', style: 'width:auto;max-width:130px' }, KATS.map((k) => h('option', { value: k, selected: k === 'B-Roll' }, k)));
+    const add = () => {
+      const t = feld.value.trim(); if (!t) return;
+      p.shots.push({ id: id(), titel: t, kat: kat.value, ort: '', notiz: '', fertig: false, eigen: true });
+      speichern(); zeige(); toast('Shot hinzugefügt');
+    };
+    feld.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+    const neu = h('div', { class: 'neu' }, feld, kat, h('button', { class: 'btn primary', onclick: add, 'aria-label': 'Hinzufügen' }, '+'));
+    const chips = h('div', { class: 'chips' }, [['alle', 'Alle'], ['offen', 'Offen'], ['fertig', 'Im Kasten']].map(([f, l]) =>
+      h('button', { class: 'chip', 'aria-pressed': ansicht.filter === f, onclick: () => { ansicht.filter = f; zeige(); } }, l)));
+    const sichtbar = p.shots.filter((x) => ansicht.filter === 'alle' || (ansicht.filter === 'fertig') === !!x.fertig);
+    const gruppen = [...new Set([...KATS, ...p.shots.map((x) => x.kat)])].map((k) => [k, sichtbar.filter((x) => x.kat === k)]).filter(([, l]) => l.length);
+    const liste = gruppen.length ? gruppen.map(([k, l]) => h('div', {},
+      h('h2', {}, k, h('span', {}, `${l.filter((x) => x.fertig).length}/${l.length}`)),
+      h('ul', { class: 'liste' }, l.map((x) => shotZeile(p, x)))))
+      : [h('div', { class: 'leer' }, p.shots.length ? 'Hier ist nichts in dieser Ansicht.' : 'Noch keine Shots. Tipp oben einen ein oder importiere Ideen.')];
+    return h('div', {}, neu, chips, liste,
+      h('div', { class: 'knoepfe', style: 'margin-top:24px' },
+        h('button', { class: 'btn', onclick: () => projektDialog(p) }, 'Projekt bearbeiten')));
+  }
+
+  function shotZeile(p, x) {
+    return h('li', { class: 'shot' + (x.fertig ? ' fertig' : '') },
+      h('button', { class: 'haken', 'aria-label': x.fertig ? 'Wieder offen' : 'Im Kasten', onclick: () => { x.fertig = !x.fertig; speichern(); zeige(); } }, x.fertig ? '✓' : ''),
+      h('div', { class: 'inhalt', onclick: () => shotDialog(p, x) },
+        h('div', { class: 'titel' }, x.titel, x.eigen && h('span', { class: 'eigen' }, 'eigen')),
+        (x.ort || x.notiz) && h('div', { class: 'meta' }, [x.ort, x.notiz].filter(Boolean).join(' · '))));
+  }
+
+  function infosTab(p) {
+    return h('div', {},
+      p.infos ? h('div', { class: 'infos' }, p.infos) : h('div', { class: 'leer' }, 'Hier landen Recherche und Ideen: Orte in der Nähe, Instagram-Hotspots, was zum Aktivitätsprofil passt. Claude kann sie per Import füllen.'),
+      h('div', { class: 'knoepfe' }, h('button', { class: 'btn', onclick: () => projektDialog(p) }, 'Infos bearbeiten')));
+  }
+
+  // ---------- Dialoge ----------
+  function sheet(titel, ...inhalt) {
+    const zu = () => back.remove();
+    const back = h('div', { class: 'overlay', onclick: (e) => { if (e.target === back) zu(); } }, h('div', { class: 'sheet' }, h('h2', {}, titel), inhalt));
+    document.body.append(back);
+    return zu;
+  }
+  const lab = (text, el) => h('label', {}, text, el);
+
+  function projektDialog(p) {
+    const neu = !p;
+    const f = {
+      name: h('input', { type: 'text', value: p ? p.name : '', placeholder: 'z. B. Hotel-Urlaub Februar' }),
+      ort: h('input', { type: 'text', value: p ? p.ort : '', placeholder: 'Ort / Region' }),
+      von: h('input', { type: 'date', value: p ? p.von : '' }),
+      bis: h('input', { type: 'date', value: p ? p.bis : '' }),
+      mit: h('input', { type: 'text', value: p ? p.mit : '', placeholder: 'Mit wem?' }),
+      infos: h('textarea', { placeholder: 'Recherche, Ideen, Stil …' }),
+    };
+    f.infos.value = p ? p.infos : '';
+    const zu = sheet(neu ? 'Neues Projekt' : 'Projekt bearbeiten',
+      lab('Name', f.name), lab('Ort', f.ort),
+      h('div', { class: 'paar' }, lab('Von', f.von), lab('Bis', f.bis)),
+      lab('Mit', f.mit), lab('Infos & Ideen', f.infos),
+      h('div', { class: 'knoepfe' },
+        h('button', { class: 'btn primary', onclick: () => {
+          const name = f.name.value.trim(); if (!name) { toast('Bitte einen Namen eintragen'); return; }
+          const daten = { name, ort: f.ort.value.trim(), von: f.von.value, bis: f.bis.value, mit: f.mit.value.trim(), infos: f.infos.value.trim() };
+          if (neu) { const np = { id: id(), shots: [], ...daten }; db.projekte.push(np); ansicht = { projekt: np.id, tab: 'shots', filter: 'alle' }; }
+          else Object.assign(p, daten);
+          speichern(); zu(); zeige();
+        } }, 'Speichern'),
+        h('button', { class: 'btn', onclick: () => zu() }, 'Abbrechen'),
+        !neu && h('button', { class: 'btn danger', onclick: () => {
+          if (!confirm(`„${p.name}“ mit allen Shots löschen?`)) return;
+          db.projekte = db.projekte.filter((q) => q !== p); ansicht.projekt = null; speichern(); zu(); zeige();
+        } }, 'Löschen')));
+  }
+
+  function shotDialog(p, x) {
+    const t = h('input', { type: 'text', value: x.titel });
+    const k = h('select', {}, [...new Set([...KATS, x.kat])].map((o) => h('option', { value: o, selected: o === x.kat }, o)));
+    const o = h('input', { type: 'text', value: x.ort || '', placeholder: 'Wo?' });
+    const n = h('textarea', {}); n.value = x.notiz || ''; n.placeholder = 'Kamerawinkel, Licht, Idee …';
+    const zu = sheet('Shot', lab('Shot', t), lab('Kategorie', k), lab('Ort', o), lab('Notiz', n),
+      h('div', { class: 'knoepfe' },
+        h('button', { class: 'btn primary', onclick: () => {
+          const titel = t.value.trim(); if (!titel) { toast('Der Shot braucht einen Titel'); return; }
+          Object.assign(x, { titel, kat: k.value, ort: o.value.trim(), notiz: n.value.trim() }); speichern(); zu(); zeige();
+        } }, 'Speichern'),
+        h('button', { class: 'btn', onclick: () => zu() }, 'Abbrechen'),
+        h('button', { class: 'btn danger', onclick: () => { p.shots = p.shots.filter((q) => q !== x); speichern(); zu(); zeige(); } }, 'Löschen')));
+  }
+
+  // ---------- Import / Export ----------
+  function datenDialog() {
+    const ta = h('textarea', { placeholder: 'JSON hier einfügen …', style: 'min-height:140px;font:13px ui-monospace,monospace' });
+    const zu = sheet('Import / Export',
+      h('p', { class: 'muted', style: 'margin-bottom:10px;font-size:.9rem' }, 'Claude liefert Shot-Ideen als JSON. Einfügen und „Importieren“ tippen. Gleiche Projektnamen werden ergänzt, nichts doppelt angelegt.'),
+      ta,
+      h('div', { class: 'knoepfe' },
+        h('button', { class: 'btn', onclick: async () => { try { ta.value = await navigator.clipboard.readText(); } catch (e) { toast('Bitte per Hand einfügen'); } } }, 'Aus Zwischenablage'),
+        h('button', { class: 'btn primary', onclick: () => { try { const r = importieren(ta.value); speichern(); zu(); zeige(); toast(r); } catch (e) { toast('Das war kein gültiges JSON'); } } }, 'Importieren')),
+      h('h2', {}, 'Export'),
+      h('div', { class: 'knoepfe' },
+        h('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(JSON.stringify(db, null, 1)); toast('Kopiert'); } catch (e) { toast('Kopieren nicht möglich'); } } }, 'Backup kopieren'),
+        h('button', { class: 'btn', onclick: () => zu() }, 'Schließen')));
+  }
+
+  function importieren(text) {
+    const d = JSON.parse(text);
+    const liste = Array.isArray(d) ? d : d.projekte ? d.projekte : [d];
+    let neuP = 0, neuS = 0;
+    liste.forEach((q) => {
+      if (!q || !q.name) return;
+      let p = db.projekte.find((e) => e.name.toLowerCase() === String(q.name).toLowerCase());
+      if (!p) { p = { id: id(), name: String(q.name), ort: '', von: '', bis: '', mit: '', infos: '', shots: [] }; db.projekte.push(p); neuP++; }
+      ['ort', 'von', 'bis', 'mit'].forEach((k) => { if (q[k]) p[k] = String(q[k]); });
+      if (q.infos) p.infos = p.infos && p.infos !== q.infos ? p.infos + '\n\n' + q.infos : String(q.infos);
+      (q.shots || []).forEach((s) => {
+        const titel = String(typeof s === 'string' ? s : s.titel || '').trim();
+        if (!titel || p.shots.some((e) => e.titel.toLowerCase() === titel.toLowerCase())) return;
+        p.shots.push({ id: id(), titel, kat: (s && s.kat) || 'Sonstiges', ort: (s && s.ort) || '', notiz: (s && s.notiz) || '', fertig: !!(s && s.fertig), eigen: !!(s && s.eigen) });
+        neuS++;
+      });
+    });
+    return `${neuP} neue Projekte, ${neuS} neue Shots`;
+  }
+
+  function beispiel() {
+    importieren(JSON.stringify({ name: 'Beispiel: Wochenend-Trip', ort: 'Irgendwo schön', infos: 'Das ist ein Beispiel. Lösch es einfach, wenn du dein eigenes Projekt anlegst.', shots: [
+      { titel: 'Ankunft: Auto von außen, Tür auf', kat: 'Ankunft' },
+      { titel: 'Zimmer: Totale und Details (Bett, Fenster, Licht)', kat: 'Unterkunft' },
+      { titel: 'Frühstück: Nahaufnahmen, Dampf, Hände', kat: 'Essen & Trinken' },
+      { titel: 'Spaziergang: Gegenlicht, Schritte, Blick zurück', kat: 'Aktivität' },
+      { titel: 'Sonnenuntergang als Zeitraffer', kat: 'Landschaft' },
+      { titel: 'Drohne: Hotel von oben', kat: 'Drohne' },
+      { titel: 'Abschied: Zimmertür zu', kat: 'Intro / Outro' },
+    ] }));
+    speichern(); zeige();
+  }
+
+  function zeige() { ansicht.projekt ? projektseite() : startseite(); }
+  zeige();
+})();
