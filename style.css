@@ -1,8 +1,8 @@
-/* Bucket Shot: Kino-Look, dunkel mit Klappen-Gelb */
-:root { --bg: #0f0f13; --surface: #1b1b22; --raised: #24242d; --fg: #f1f0ec; --muted: #9a99a6; --line: #32323d; --accent: #f5b301; --accent-ink: #14141a; --ok: #6fcf8a; --rot: #ff7a6b; }
+/* Bucket Shot: dunkles Nachtblau mit Mint/Türkis, Farbwelt wie Habit-Tracker */
+:root { --bg: #0b0d1e; --surface: #161932; --raised: #1d2143; --fg: #f4f5ff; --muted: #9aa0c8; --line: rgba(255,255,255,.12); --accent: #5ef2c2; --accent-2: #38d6ff; --accent-ink: #0b0d1e; --ok: #5ef2c2; --rot: #ff7a8a; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html { background: var(--bg); color-scheme: dark; }
+html { background: radial-gradient(120% 80% at 50% -10%, #241b4d 0%, var(--bg) 55%) fixed, var(--bg); color-scheme: dark; }
 body { font: 16px/1.4 -apple-system, system-ui, "Segoe UI", sans-serif; color: var(--fg); min-height: 100dvh; }
 main { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 40px); }
 h1 { font-size: 1.7rem; font-weight: 800; line-height: 1.1; letter-spacing: .02em; text-transform: uppercase; padding-right: 90px; }
@@ -12,14 +12,14 @@ h2 span { color: var(--muted); letter-spacing: 0; text-transform: none; font-wei
 .sub { color: var(--muted); margin-top: 4px; font-size: .92rem; }
 .zurueck { background: none; border: 0; color: var(--accent); font: 600 1rem inherit; padding: 6px 0 10px; cursor: pointer; }
 .btn { display: inline-block; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 600 .95rem inherit; cursor: pointer; text-align: center; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--accent-ink); border-color: transparent; }
 .btn.danger { color: var(--rot); }
 .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
 .karte { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; }
 .karte .t { font-weight: 700; font-size: 1.05rem; }
 .balken { height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; margin-top: 10px; }
-.balken i { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .25s; }
-.balken.fertig i { background: var(--ok); }
+.balken i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 4px; transition: width .25s; }
+.balken.fertig i { background: var(--accent); }
 .zahl { font-size: .85rem; color: var(--muted); margin-top: 6px; }
 .leer { color: var(--muted); text-align: center; padding: 28px 12px; }
 .chips { display: flex; gap: 8px; margin: 14px 0 4px; }
