@@ -1,11 +1,11 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-02-farben';
+  const NEWS_ID = '2026-12-05-standard-shots';
   const TITLE = 'Neu: Bucket Shot';
   const NEWS = [
-    ['Neue Farben:', 'Nachtblau mit Mint und Türkis, wie im Habit-Tracker. Das Gelb-Orange ist raus.'],
-    ['Überall angepasst:', 'App-Symbol, Titelleiste, Buttons und Fortschrittsbalken ziehen mit. Beim ersten Öffnen nach dem Update kann das Symbol auf dem Home-Bildschirm kurz alt aussehen.'],
+    ['Standard-Shots:', 'Jedes neue Projekt bekommt 15 Grundshots automatisch (Totale, Details, Menschen, Drohne, Intro/Outro …). Eigene Shots kommen dazu.'],
+    ['Bei alten Projekten:', 'Unter „Shots“ gibt es den Knopf „Standard-Shots ergänzen“. Doppelte werden nicht angelegt.'],
   ];
   const KEY = 'bucketshot.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

@@ -10,6 +10,10 @@ Format:
 
 Kategorien: Ankunft, Unterkunft, Essen & Trinken, Aktivität, Landschaft, Menschen, Instagram-Spot, Drohne, B-Roll, Intro / Outro, Sonstiges.
 
+## Standard-Shots
+Die 15 Grundshots stehen in `app.js` (Konstante `STANDARD_SHOTS`). Jedes neue Projekt und jeder Import eines neuen Projekts bekommt sie automatisch. Claude liefert im JSON also nur die projektspezifischen Shots, die Standard-Shots nicht nochmal aufführen.
+Gilt für jedes Video-Projekt, nicht nur Urlaub (z. B. Event- oder Image-Video vom Weihnachtsmarkt): Claude legt die Standard-Shots an und ergänzt darüber die Shots passend zum Anlass. Liste ändern: nur in `STANDARD_SHOTS` in `app.js`, und NEWS_ID in `news.js` plus VERSION in `sw.js` erhöhen.
+
 ## Regeln
 - Bausteine eingebaut: push.js (data-app „Bucket Shot“, Whitelist in Edge Function push-abo eingetragen), hilfe.js, news.js, Service Worker (VERSION in sw.js erhöhen), Zoomsperre.
 - Änderungen sofort live pushen (siehe Claude-Ordner-Regeln). Commit-Kennung laut Memory commit-autor.

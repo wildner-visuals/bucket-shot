@@ -3,6 +3,24 @@
   'use strict';
   const KEY = 'bucketshot.v1';
   const KATS = ['Ankunft', 'Unterkunft', 'Essen & Trinken', 'Aktivität', 'Landschaft', 'Menschen', 'Instagram-Spot', 'Drohne', 'B-Roll', 'Intro / Outro', 'Sonstiges'];
+  // Standard-Shots: bekommt jedes neue Projekt automatisch (Import und „Neues Projekt“).
+  const STANDARD_SHOTS = [
+    { titel: 'Totale: Ort im Überblick', kat: 'Landschaft', notiz: 'Weitwinkel, zum Einstieg' },
+    { titel: 'Schwenk über den Ort, langsam', kat: 'Landschaft', notiz: 'Stativ oder Gimbal' },
+    { titel: 'Eingang / Ankunft', kat: 'Ankunft', notiz: 'Weg hin, Tür, erster Blick' },
+    { titel: 'Details: Schilder, Dekor, Beschriftung', kat: 'B-Roll', notiz: '' },
+    { titel: 'Detail: Lichter, Bokeh, Stimmung', kat: 'B-Roll', notiz: 'Abends besonders' },
+    { titel: 'Hände mit Essen oder Trinken, Nahaufnahme', kat: 'Essen & Trinken', notiz: '' },
+    { titel: 'Menschen von hinten, unerkannt', kat: 'Menschen', notiz: 'Schultern, Gehen' },
+    { titel: 'Menschen im Moment: Lachen, Reaktion', kat: 'Menschen', notiz: '' },
+    { titel: 'Füße und Schritte in Bewegung', kat: 'Aktivität', notiz: '' },
+    { titel: 'Gegenlicht-Szene', kat: 'Landschaft', notiz: '' },
+    { titel: 'Zeitraffer vom Platz oder Treiben', kat: 'B-Roll', notiz: 'Stativ' },
+    { titel: 'Drohne: Überflug von oben', kat: 'Drohne', notiz: 'Nur wenn erlaubt und sicher' },
+    { titel: 'Erhöhter Blick, z. B. Balkon oder Aussicht', kat: 'Landschaft', notiz: '' },
+    { titel: 'Intro: ruhiges Bild, Platz für Titel', kat: 'Intro / Outro', notiz: '' },
+    { titel: 'Outro: letztes Bild, Blick weg', kat: 'Intro / Outro', notiz: '' },
+  ];
   const $app = document.getElementById('app');
   let db = lade();
   let ansicht = { projekt: null, tab: 'shots', filter: 'alle' };
@@ -14,6 +32,13 @@
   const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Speichern nicht möglich'); } };
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const projekt = () => db.projekte.find((p) => p.id === ansicht.projekt);
+  const fehltStandard = (p) => STANDARD_SHOTS.filter((s) => !p.shots.some((e) => e.titel.toLowerCase() === s.titel.toLowerCase()));
+  // Ergänzt fehlende Standard-Shots, gibt die Anzahl zurück. Doppelte Titel werden nie angelegt.
+  function ergaenzeStandard(p) {
+    const fehlt = fehltStandard(p);
+    fehlt.forEach((s) => p.shots.push({ id: id(), titel: s.titel, kat: s.kat, ort: '', notiz: s.notiz, fertig: false, eigen: false }));
+    return fehlt.length;
+  }
 
   function h(tag, attrs, ...kinder) {
     const n = document.createElement(tag);
@@ -109,6 +134,9 @@
       : [h('div', { class: 'leer' }, p.shots.length ? 'Hier ist nichts in dieser Ansicht.' : 'Noch keine Shots. Tipp oben einen ein oder importiere Ideen.')];
     return h('div', {}, neu, chips, liste,
       h('div', { class: 'knoepfe', style: 'margin-top:24px' },
+        fehltStandard(p).length > 0 && h('button', { class: 'btn', onclick: () => {
+          const n = ergaenzeStandard(p); speichern(); zeige(); toast(`${n} Standard-Shots ergänzt`);
+        } }, `Standard-Shots ergänzen (${fehltStandard(p).length})`),
         h('button', { class: 'btn', onclick: () => projektDialog(p) }, 'Projekt bearbeiten')));
   }
 
@@ -154,7 +182,7 @@
         h('button', { class: 'btn primary', onclick: () => {
           const name = f.name.value.trim(); if (!name) { toast('Bitte einen Namen eintragen'); return; }
           const daten = { name, ort: f.ort.value.trim(), von: f.von.value, bis: f.bis.value, mit: f.mit.value.trim(), infos: f.infos.value.trim() };
-          if (neu) { const np = { id: id(), shots: [], ...daten }; db.projekte.push(np); ansicht = { projekt: np.id, tab: 'shots', filter: 'alle' }; }
+          if (neu) { const np = { id: id(), shots: [], ...daten }; ergaenzeStandard(np); db.projekte.push(np); ansicht = { projekt: np.id, tab: 'shots', filter: 'alle' }; }
           else Object.assign(p, daten);
           speichern(); zu(); zeige();
         } }, 'Speichern'),
@@ -202,7 +230,7 @@
     liste.forEach((q) => {
       if (!q || !q.name) return;
       let p = db.projekte.find((e) => e.name.toLowerCase() === String(q.name).toLowerCase());
-      if (!p) { p = { id: id(), name: String(q.name), ort: '', von: '', bis: '', mit: '', infos: '', shots: [] }; db.projekte.push(p); neuP++; }
+      if (!p) { p = { id: id(), name: String(q.name), ort: '', von: '', bis: '', mit: '', infos: '', shots: [] }; neuS += ergaenzeStandard(p); db.projekte.push(p); neuP++; }
       ['ort', 'von', 'bis', 'mit'].forEach((k) => { if (q[k]) p[k] = String(q[k]); });
       if (q.infos) p.infos = p.infos && p.infos !== q.infos ? p.infos + '\n\n' + q.infos : String(q.infos);
       (q.shots || []).forEach((s) => {
