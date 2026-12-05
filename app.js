@@ -21,6 +21,115 @@
     { titel: 'Intro: ruhiges Bild, Platz für Titel', kat: 'Intro / Outro', notiz: '' },
     { titel: 'Outro: letztes Bild, Blick weg', kat: 'Intro / Outro', notiz: '' },
   ];
+  // Ideen-Katalog: Auswahl im Projekt. Typ-Buchstaben: a = alle, u = Urlaub, e = Event/Markt, s = Stadt, n = Natur.
+  // ab = ab so vielen Tagen sinnvoll. Der Hinweis landet als Notiz am Shot.
+  const DROHNE = 'Vorher prüfen: Erlaubnis, Flugverbote, Abstand zu Menschen. Über Menschenmengen meist nicht erlaubt.';
+  const IDEEN_ROH = [
+    ['Anreise: Koffer, Tickets, Vorfreude', 'Ankunft', 'a'],
+    ['Erster Blick aus Zug oder Auto aufs Ziel', 'Ankunft', 'usn'],
+    ['Schlüsselübergabe oder Check-in', 'Ankunft', 'u'],
+    ['Ankunft am Veranstaltungsort, Eingang', 'Ankunft', 'e'],
+    ['Ortsschild oder Eingangstor', 'Ankunft', 'usn'],
+    ['Bahnhof, Taxi, Flughafen: Bewegung und Trubel', 'Ankunft', 'us'],
+    ['Erster Spaziergang: Gassen, Blick nach vorne', 'Ankunft', 'us'],
+    ['Zimmer: Totale und Details (Bett, Fenster, Licht)', 'Unterkunft', 'u'],
+    ['Frühstücksraum oder Küche im Morgenlicht', 'Unterkunft', 'u', 2],
+    ['Balkon oder Terrasse: Ausblick', 'Unterkunft', 'un'],
+    ['Bad-Details: Handtücher, Ablage, Duft', 'Unterkunft', 'u'],
+    ['Kerze, Decke, Lampe: Gemütlichkeit', 'Unterkunft', 'u'],
+    ['Morgens aufwachen: Vorhang auf, Licht', 'Unterkunft', 'u', 2],
+    ['Koffer packen (Timelapse)', 'Unterkunft', 'u', 2],
+    ['Abends: Zimmer im warmen Licht', 'Unterkunft', 'u', 2],
+    ['Frühstück: Nahaufnahmen, Dampf, Hände', 'Essen & Trinken', 'us'],
+    ['Kaffee oder Tee einschenken, Dampf', 'Essen & Trinken', 'a'],
+    ['Glühwein-Becher, Dampf, Hände am Becher', 'Essen & Trinken', 'e'],
+    ['Lokal von innen: Teller, Kerze, Atmosphäre', 'Essen & Trinken', 'us'],
+    ['Kochen oder Zubereitung in Nahaufnahme', 'Essen & Trinken', 'us'],
+    ['Marktstand mit Lebensmitteln, Auslage', 'Essen & Trinken', 'es'],
+    ['Snack zum Mitnehmen, Zugriff', 'Essen & Trinken', 'e'],
+    ['Süßes oder Dessert: Zuckerstaub, Zeitlupe', 'Essen & Trinken', 'a'],
+    ['Anstoßen, Gläser, Gelächter', 'Essen & Trinken', 'a'],
+    ['Weinprobe oder Bierprobe: Glas gegen Licht', 'Essen & Trinken', 'us'],
+    ['Wanderung: Füße, Stock, Pfad', 'Aktivität', 'n'],
+    ['Fahrrad fahren: Landschaft im Vorbeifahren', 'Aktivität', 'un'],
+    ['Schwimmen oder Baden: Wasser, Spritzer', 'Aktivität', 'un'],
+    ['Schlittschuhlaufen', 'Aktivität', 'e'],
+    ['Museum oder Ausstellung: Details, Schilder', 'Aktivität', 'us'],
+    ['Bootsfahrt: Wellen, Blick zurück', 'Aktivität', 'un'],
+    ['Ski oder Schlitten fahren', 'Aktivität', 'n'],
+    ['Stadtführung: Erzählen, Gruppe', 'Aktivität', 'us'],
+    ['Tagesausflug mit Zug oder Bus', 'Aktivität', 'u', 2],
+    ['Klettern, Kajak oder andere Aktion', 'Aktivität', 'un'],
+    ['Karussell oder Riesenrad', 'Aktivität', 'e'],
+    ['Sonnenaufgang als Zeitraffer', 'Landschaft', 'un', 2],
+    ['Sonnenuntergang als Zeitraffer', 'Landschaft', 'a'],
+    ['Weite: Totale mit Horizont', 'Landschaft', 'n'],
+    ['Wolken im Zeitraffer', 'Landschaft', 'un'],
+    ['Wasser: Wellen, Spiegelung', 'Landschaft', 'un'],
+    ['Wald: Licht durch Äste', 'Landschaft', 'n'],
+    ['Silhouette am Horizont', 'Landschaft', 'a'],
+    ['Schneeflocken im Gegenlicht', 'Landschaft', 'n'],
+    ['Stadtpanorama bei Nacht', 'Landschaft', 'us'],
+    ['Berggipfel oder Aussichtspunkt', 'Landschaft', 'n', 2],
+    ['Wiese, Gras im Wind, Nahaufnahme', 'Landschaft', 'n'],
+    ['Blumen oder Pflanzen: Makro', 'Landschaft', 'n'],
+    ['Menschen am Tisch: Gespräch, Hände und Gläser', 'Menschen', 'a'],
+    ['Gruppe läuft gemeinsam, von vorne', 'Menschen', 'a'],
+    ['Kinder staunen, Blick in die Ferne', 'Menschen', 'eu'],
+    ['Porträt: Person im Gegenlicht', 'Menschen', 'a'],
+    ['Hände beim Greifen, Halten, Basteln', 'Menschen', 'a'],
+    ['Verkäufer bei der Arbeit, Hände', 'Menschen', 'es'],
+    ['Begrüßung am Eingang, Lachen', 'Menschen', 'eu'],
+    ['Abschied von Familie oder Freunden', 'Menschen', 'u', 3],
+    ['Spiegelung in Fenster oder Pfütze', 'Instagram-Spot', 'as'],
+    ['Bunte Tür oder Fassade, symmetrisch', 'Instagram-Spot', 'us'],
+    ['Ikonischer Blick vom Aussichtspunkt', 'Instagram-Spot', 'un'],
+    ['Lichterkette, Nahaufnahme', 'Instagram-Spot', 'e'],
+    ['Treppe oder Gang mit Leitlinien', 'Instagram-Spot', 'us'],
+    ['Pool oder Wasser, Blick von oben', 'Instagram-Spot', 'u'],
+    ['Kaffee auf dem Tisch, von oben', 'Instagram-Spot', 'a'],
+    ['Drohne: Küstenlinie, Felder oder Fluss', 'Drohne', 'un', 1, DROHNE],
+    ['Drohne: Hotel oder Gebäude von oben', 'Drohne', 'u', 1, DROHNE],
+    ['Drohne: Dorf oder Stadtteil von oben', 'Drohne', 'us', 1, DROHNE],
+    ['Drohne: Gassen des Weihnachtsmarkts von oben', 'Drohne', 'e', 1, 'Über Menschenmengen meist verboten. Alternative: erhöhter Standpunkt (Balkon, Treppe).'],
+    ['Drohne: Kreisen um Turm oder Hafen', 'Drohne', 'us', 1, DROHNE],
+    ['Drohne: Waldlichtung von oben', 'Drohne', 'n', 1, DROHNE],
+    ['Details: Ticket, Karte, Armband', 'B-Roll', 'a'],
+    ['Wegweiser oder Straßenschild', 'B-Roll', 'us'],
+    ['Regen, Tropfen am Fenster', 'B-Roll', 'a'],
+    ['Karte, Reiseführer, Kompass', 'B-Roll', 'u'],
+    ['Schuhe auf dem Weg: Sand, Schnee, Pflaster', 'B-Roll', 'a'],
+    ['Teller, Gläser, Dekor-Nahaufnahme', 'B-Roll', 'a'],
+    ['Lichtspiel durch Vorhang, Schatten', 'B-Roll', 'ua'],
+    ['Intro: Zimmer oder Platz mit Ruhe', 'Intro / Outro', 'a'],
+    ['Outro: Abschied, Tür zu', 'Intro / Outro', 'u'],
+    ['Koffer oder Rucksack schließen', 'Intro / Outro', 'u', 2],
+    ['Zug oder Auto fährt los, Blick zurück', 'Intro / Outro', 'a'],
+    ['Abschied vom Markt: Lichter aus', 'Intro / Outro', 'e'],
+    ['Tageszeiten-Montage: Morgen bis Nacht', 'Intro / Outro', 'a', 2],
+    ['Rückblick: Foto am Anfang und am Ende', 'Intro / Outro', 'a', 3],
+    ['Tagesablauf-Montage: Frühstück, Weg, Abend', 'Sonstiges', 'u', 3],
+    ['Morgen-Ritual: Wecker, Kaffee, Schuhe', 'Sonstiges', 'u', 2],
+    ['Postkarten, Souvenirs, Mitbringsel', 'Sonstiges', 'ue'],
+    ['Straßenmusiker oder Band', 'Sonstiges', 'es'],
+    ['Feuerwerk oder Lichtshow: Stativ, Wartezeit', 'Sonstiges', 'es'],
+    ['Schnee-Spuren oder Fußabdrücke', 'Sonstiges', 'n'],
+    ['Kinder oder Tiere am Weg', 'Sonstiges', 'a'],
+    ['Wetterwechsel: Sonne, Wolke, Sonne', 'Sonstiges', 'un', 2],
+    ['Bar oder Gaststube, Musik von innen', 'Sonstiges', 'es'],
+    ['Souvenirstand: Auswahl, Hände', 'Sonstiges', 'eu'],
+    ['Frühstücksei oder Brot im Morgenlicht', 'Essen & Trinken', 'u'],
+    ['Lichterkette oder Kerzen am Abend', 'B-Roll', 'ae'],
+    ['Pause auf der Bank, Blick in die Ferne', 'Landschaft', 'a'],
+    ['Hafen oder Strand: Boote, Möwen', 'Landschaft', 'un'],
+    ['Stadtbummel: Schaufenster und Spiegelungen', 'Instagram-Spot', 'us'],
+    ['Marktgasse: Menschen laufen durch das Bild', 'Menschen', 'es'],
+    ['See oder Eisfläche im Winter', 'Landschaft', 'n'],
+  ];
+  const IDEEN = IDEEN_ROH.map(([titel, kat, typ, ab, hinweis]) => ({ titel, kat, typ, ab: ab || 1, hinweis: hinweis || '' }));
+  const ART = { urlaub: 'Urlaub', event: 'Event / Markt', stadt: 'Stadt', natur: 'Natur' };
+  const ART_BUCHSTABE = { urlaub: 'u', event: 'e', stadt: 's', natur: 'n' };
+
   const $app = document.getElementById('app');
   let db = lade();
   let ansicht = { projekt: null, tab: 'shots', filter: 'alle' };
@@ -38,6 +147,17 @@
     const fehlt = fehltStandard(p);
     fehlt.forEach((s) => p.shots.push({ id: id(), titel: s.titel, kat: s.kat, ort: '', notiz: s.notiz, fertig: false, eigen: false }));
     return fehlt.length;
+  }
+  // Dauer in Tagen aus Von/Bis. Ohne Datum gilt alles als möglich (99).
+  function dauerTage(p) {
+    if (!p.von) return 99;
+    const bis = p.bis || p.von;
+    return Math.max(1, Math.round((new Date(bis + 'T00:00') - new Date(p.von + 'T00:00')) / 864e5) + 1);
+  }
+  const vorhanden = (p, titel) => p.shots.some((e) => e.titel.toLowerCase() === titel.toLowerCase());
+  function ideenFuer(p) {
+    const tage = dauerTage(p);
+    return IDEEN.filter((i) => (!p.art || i.typ.includes('a') || i.typ.includes(ART_BUCHSTABE[p.art])) && i.ab <= tage && !vorhanden(p, i.titel));
   }
 
   function h(tag, attrs, ...kinder) {
@@ -137,7 +257,32 @@
         fehltStandard(p).length > 0 && h('button', { class: 'btn', onclick: () => {
           const n = ergaenzeStandard(p); speichern(); zeige(); toast(`${n} Standard-Shots ergänzt`);
         } }, `Standard-Shots ergänzen (${fehltStandard(p).length})`),
+        h('button', { class: 'btn', onclick: () => ideenDialog(p) }, `Shot-Ideen (${ideenFuer(p).length})`),
         h('button', { class: 'btn', onclick: () => projektDialog(p) }, 'Projekt bearbeiten')));
+  }
+
+  function ideenDialog(p) {
+    const auswahl = new Set();
+    const liste = ideenFuer(p);
+    const tage = dauerTage(p);
+    const zu = sheet('Shot-Ideen',
+      h('p', { class: 'muted', style: 'margin-bottom:6px;font-size:.9rem' },
+        `${p.art ? ART[p.art] : 'Alle Arten'} · ${tage < 99 ? tage + ' Tage' : 'Dauer offen'}. Ankreuzen, was du drehen willst.`),
+      liste.length
+        ? KATS.filter((k) => liste.some((i) => i.kat === k)).map((k) => h('div', {},
+            h('h2', {}, k),
+            liste.filter((i) => i.kat === k).map((i) => h('label', { class: 'idee' },
+              h('input', { type: 'checkbox', style: 'width:auto;margin:0 10px 0 0', onchange: (e) => { e.target.checked ? auswahl.add(i) : auswahl.delete(i); } }),
+              h('span', {}, i.titel),
+              i.hinweis && h('small', { class: 'muted' }, i.hinweis)))))
+        : h('div', { class: 'leer' }, 'Für diese Art und Dauer ist schon alles drin.'),
+      h('div', { class: 'knoepfe' },
+        h('button', { class: 'btn primary', onclick: () => {
+          if (!auswahl.size) { toast('Nichts ausgewählt'); return; }
+          auswahl.forEach((i) => p.shots.push({ id: id(), titel: i.titel, kat: i.kat, ort: '', notiz: i.hinweis, fertig: false, eigen: false }));
+          const n = auswahl.size; speichern(); zu(); zeige(); toast(`${n} Shots hinzugefügt`);
+        } }, 'Ausgewählte hinzufügen'),
+        h('button', { class: 'btn', onclick: () => zu() }, 'Schließen')));
   }
 
   function shotZeile(p, x) {
@@ -171,17 +316,19 @@
       von: h('input', { type: 'date', value: p ? p.von : '' }),
       bis: h('input', { type: 'date', value: p ? p.bis : '' }),
       mit: h('input', { type: 'text', value: p ? p.mit : '', placeholder: 'Mit wem?' }),
+      art: h('select', {}, [['', 'Alle Arten'], ['urlaub', 'Urlaub'], ['event', 'Event / Markt'], ['stadt', 'Stadt'], ['natur', 'Natur']]
+        .map(([v, l]) => h('option', { value: v, selected: (p ? p.art || '' : '') === v }, l))),
       infos: h('textarea', { placeholder: 'Recherche, Ideen, Stil …' }),
     };
     f.infos.value = p ? p.infos : '';
     const zu = sheet(neu ? 'Neues Projekt' : 'Projekt bearbeiten',
       lab('Name', f.name), lab('Ort', f.ort),
       h('div', { class: 'paar' }, lab('Von', f.von), lab('Bis', f.bis)),
-      lab('Mit', f.mit), lab('Infos & Ideen', f.infos),
+      lab('Mit', f.mit), lab('Art (für Shot-Ideen)', f.art), lab('Infos & Ideen', f.infos),
       h('div', { class: 'knoepfe' },
         h('button', { class: 'btn primary', onclick: () => {
           const name = f.name.value.trim(); if (!name) { toast('Bitte einen Namen eintragen'); return; }
-          const daten = { name, ort: f.ort.value.trim(), von: f.von.value, bis: f.bis.value, mit: f.mit.value.trim(), infos: f.infos.value.trim() };
+          const daten = { name, ort: f.ort.value.trim(), von: f.von.value, bis: f.bis.value, mit: f.mit.value.trim(), art: f.art.value, infos: f.infos.value.trim() };
           if (neu) { const np = { id: id(), shots: [], ...daten }; ergaenzeStandard(np); db.projekte.push(np); ansicht = { projekt: np.id, tab: 'shots', filter: 'alle' }; }
           else Object.assign(p, daten);
           speichern(); zu(); zeige();
@@ -231,7 +378,7 @@
       if (!q || !q.name) return;
       let p = db.projekte.find((e) => e.name.toLowerCase() === String(q.name).toLowerCase());
       if (!p) { p = { id: id(), name: String(q.name), ort: '', von: '', bis: '', mit: '', infos: '', shots: [] }; neuS += ergaenzeStandard(p); db.projekte.push(p); neuP++; }
-      ['ort', 'von', 'bis', 'mit'].forEach((k) => { if (q[k]) p[k] = String(q[k]); });
+      ['ort', 'von', 'bis', 'mit', 'art'].forEach((k) => { if (q[k]) p[k] = String(q[k]); });
       if (q.infos) p.infos = p.infos && p.infos !== q.infos ? p.infos + '\n\n' + q.infos : String(q.infos);
       (q.shots || []).forEach((s) => {
         const titel = String(typeof s === 'string' ? s : s.titel || '').trim();

@@ -1,11 +1,11 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-05-standard-shots';
+  const NEWS_ID = '2026-12-05-ideen';
   const TITLE = 'Neu: Bucket Shot';
   const NEWS = [
-    ['Standard-Shots:', 'Jedes neue Projekt bekommt 15 Grundshots automatisch (Totale, Details, Menschen, Drohne, Intro/Outro …). Eigene Shots kommen dazu.'],
-    ['Bei alten Projekten:', 'Unter „Shots“ gibt es den Knopf „Standard-Shots ergänzen“. Doppelte werden nicht angelegt.'],
+    ['Shot-Ideen:', 'Rund 100 Vorschläge. Im Projekt tippst du auf „Shot-Ideen“ und kreuzt an, was du drehen willst.'],
+    ['Art und Dauer:', 'Die Liste passt sich an: Urlaub, Event/Markt, Stadt oder Natur und die Anzahl Tage. Bei Drohnen steht ein Hinweis dazu.'],
   ];
   const KEY = 'bucketshot.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

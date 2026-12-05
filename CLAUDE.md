@@ -12,6 +12,10 @@ Kategorien: Ankunft, Unterkunft, Essen & Trinken, Aktivität, Landschaft, Mensch
 
 ## Standard-Shots
 Die 15 Grundshots stehen in `app.js` (Konstante `STANDARD_SHOTS`). Jedes neue Projekt und jeder Import eines neuen Projekts bekommt sie automatisch. Claude liefert im JSON also nur die projektspezifischen Shots, die Standard-Shots nicht nochmal aufführen.
+
+## Shot-Ideen (Katalog)
+Rund 100 Vorschläge stehen in `app.js` (Konstante `IDEEN_ROH`, Typ-Buchstaben: a alle, u Urlaub, e Event/Markt, s Stadt, n Natur, dazu Mindest-Tage und Hinweis). Im Projekt zeigt „Shot-Ideen“ nur passende Vorschläge nach Art und Dauer (Von/Bis), Julius kreuzt an. Das Feld `art` im Projekt steuert die Auswahl (Werte: urlaub, event, stadt, natur, leer = alle).
+Im JSON kann Claude `"art"` setzen. Drohnen-Shots immer mit Hinweis: Erlaubnis und Flugverbote vorher prüfen, über Menschenmengen meist nicht erlaubt. Keine Rechtsauskunft geben.
 Gilt für jedes Video-Projekt, nicht nur Urlaub (z. B. Event- oder Image-Video vom Weihnachtsmarkt): Claude legt die Standard-Shots an und ergänzt darüber die Shots passend zum Anlass. Liste ändern: nur in `STANDARD_SHOTS` in `app.js`, und NEWS_ID in `news.js` plus VERSION in `sw.js` erhöhen.
 
 ## Regeln
