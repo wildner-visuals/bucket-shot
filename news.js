@@ -1,11 +1,13 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-09-drehtage';
+  const NEWS_ID = '2026-12-09-feinschliff';
   const TITLE = 'Neu: Bucket Shot';
   const NEWS = [
-    ['Drehtage:', 'Jeder Shot bekommt im Fenster „Shot“ einen Drehtag (Tag 1, Tag 2 …). Der Tag steht dann unter dem Shot.'],
-    ['Shotliste kopieren:', 'Im Projekt legt der Knopf die ganze Liste als Text in die Zwischenablage, nach Drehtagen sortiert, mit Häkchen für „im Kasten“. Ideal für den Schnitt.'],
+    ['Abhaken mit Schwung:', 'Der Haken springt kurz auf, der Fortschrittsbalken wächst mit. Bei 100 % gibt es ein kleines Lob.'],
+    ['Größere Tipp-Flächen:', 'Haken, Knöpfe und Filter sind jetzt mindestens 44 px groß, der aktive Filter und Tab sind klar markiert.'],
+    ['Rückgängig:', 'Shot aus Versehen gelöscht? Unten auf „Rückgängig“ tippen.'],
+    ['Fenster:', 'Gleiten weich hoch, schließen mit Esc oder Tipp daneben, Enter speichert.'],
   ];
   const KEY = 'bucketshot.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

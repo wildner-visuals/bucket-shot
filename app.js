@@ -165,16 +165,28 @@
     for (const [k, v] of Object.entries(attrs || {})) {
       if (k === 'class') n.className = v;
       else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-      else if (v === true) n.setAttribute(k, '');
+      else if (v === true) n.setAttribute(k, k.startsWith('aria-') ? 'true' : '');
       else if (v !== false && v != null) n.setAttribute(k, v);
     }
     kinder.flat().forEach((c) => { if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(c)); });
     return n;
   }
-  function toast(t) {
-    const el = document.getElementById('toast'); el.textContent = t; el.hidden = false;
-    clearTimeout(toast.z); toast.z = setTimeout(() => { el.hidden = true; }, 2200);
+  // Kurze Meldung unten, optional mit Knopf (z. B. „Rückgängig“)
+  function toast(t, knopf, aktion) {
+    const el = document.getElementById('toast');
+    el.replaceChildren(h('span', {}, t), knopf && h('button', { class: 'toast-knopf', onclick: () => { clearTimeout(toast.z); el.classList.remove('an'); el.hidden = true; aktion(); } }, knopf));
+    el.hidden = false; el.classList.remove('an'); void el.offsetWidth; el.classList.add('an');
+    clearTimeout(toast.z); toast.z = setTimeout(() => { el.classList.remove('an'); setTimeout(() => { el.hidden = true; }, 200); }, knopf ? 4500 : 2200);
   }
+  // Fortschrittsbalken: wächst vom letzten Stand zum neuen
+  const letzterStand = {};
+  function balken(p, s) {
+    const i = h('i', { style: `width:${letzterStand[p.id] ?? s.prozent}%` });
+    letzterStand[p.id] = s.prozent;
+    requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = s.prozent + '%'; }));
+    return h('div', { class: 'balken' + (s.ges && s.fertig === s.ges ? ' fertig' : ''), role: 'progressbar', 'aria-valuenow': String(s.prozent), 'aria-valuemin': '0', 'aria-valuemax': '100' }, i);
+  }
+  let zuletzt = null; // gerade abgehakter Shot, bekommt eine kurze Animation
   const datum = (s) => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${+d}.${+m}.${y}`; };
   function zeitraum(p) {
     if (p.von && p.bis) return `${datum(p.von)} – ${datum(p.bis)}`;
@@ -200,15 +212,15 @@
     const kopf = h('div', {}, h('h1', {}, 'Bucket Shot'),
       h('p', { class: 'sub' }, 'Shotlists für deine Videos'));
     const liste = db.projekte.length
-      ? db.projekte.map((p) => {
+      ? db.projekte.map((p, nr) => {
           const s = stand(p);
-          return h('div', { class: 'karte', onclick: () => { ansicht = { projekt: p.id, tab: 'shots', filter: 'alle' }; zeige(); } },
+          return h('div', { class: 'karte', role: 'button', tabindex: '0', style: `--i:${nr}`, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }, onclick: () => { ansicht = { projekt: p.id, tab: 'shots', filter: 'alle' }; zeige(); } },
             h('div', { class: 't' }, p.name),
             h('div', { class: 'sub' }, [p.ort, zeitraum(p), countdown(p)].filter(Boolean).join(' · ')),
-            h('div', { class: 'balken' + (s.ges && s.fertig === s.ges ? ' fertig' : '') }, h('i', { style: `width:${s.prozent}%` })),
-            h('div', { class: 'zahl' }, `${s.fertig} von ${s.ges} Shots im Kasten`));
+            balken(p, s),
+            h('div', { class: 'zahl' }, s.ges ? `${s.fertig} von ${s.ges} Shots im Kasten` : 'Noch keine Shots'));
         })
-      : [h('div', { class: 'leer' }, 'Noch kein Projekt. Leg eins an oder lass dir von Claude Shot-Ideen liefern und füge sie über „Import“ ein.')];
+      : [h('div', { class: 'leer' }, h('div', { class: 'leer-bild', 'aria-hidden': 'true' }, '🎬'), h('strong', {}, 'Noch kein Projekt'), h('span', {}, 'Leg eins an oder lass dir von Claude Shot-Ideen liefern und füge sie über „Import / Export“ ein.'))];
     $app.replaceChildren(kopf,
       h('div', { class: 'knoepfe' },
         h('button', { class: 'btn primary', onclick: () => projektDialog() }, '+ Neues Projekt'),
@@ -226,8 +238,8 @@
       h('button', { class: 'zurueck', onclick: () => { ansicht.projekt = null; zeige(); } }, '‹ Alle Projekte'),
       h('h1', {}, p.name),
       h('p', { class: 'sub' }, [p.ort, zeitraum(p), countdown(p), p.mit && 'mit ' + p.mit].filter(Boolean).join(' · ')),
-      h('div', { class: 'balken' + (s.ges && s.fertig === s.ges ? ' fertig' : '') }, h('i', { style: `width:${s.prozent}%` })),
-      h('div', { class: 'zahl' }, `${s.fertig} von ${s.ges} im Kasten · ${s.ges - s.fertig} offen`),
+      balken(p, s),
+      h('div', { class: 'zahl' }, s.ges && s.fertig === s.ges ? `Alle ${s.ges} Shots im Kasten` : `${s.fertig} von ${s.ges} im Kasten · ${s.ges - s.fertig} offen`),
       h('div', { class: 'tabs', role: 'tablist' },
         ['shots', 'infos'].map((t) => h('button', { class: 'tab', role: 'tab', 'aria-selected': ansicht.tab === t, onclick: () => { ansicht.tab = t; zeige(); } }, t === 'shots' ? 'Shots' : 'Infos & Ideen'))));
     const inhalt = ansicht.tab === 'shots' ? shotsTab(p) : infosTab(p);
@@ -240,7 +252,9 @@
     const add = () => {
       const t = feld.value.trim(); if (!t) return;
       p.shots.push({ id: id(), titel: t, kat: kat.value, ort: '', notiz: '', fertig: false, eigen: true });
+      zuletzt = p.shots[p.shots.length - 1].id;
       speichern(); zeige(); toast('Shot hinzugefügt');
+      const neuFeld = $app.querySelector('.neu input'); if (neuFeld) neuFeld.focus();
     };
     feld.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
     const neu = h('div', { class: 'neu' }, feld, kat, h('button', { class: 'btn primary', onclick: add, 'aria-label': 'Hinzufügen' }, '+'));
@@ -248,10 +262,12 @@
       h('button', { class: 'chip', 'aria-pressed': ansicht.filter === f, onclick: () => { ansicht.filter = f; zeige(); } }, l)));
     const sichtbar = p.shots.filter((x) => ansicht.filter === 'alle' || (ansicht.filter === 'fertig') === !!x.fertig);
     const gruppen = [...new Set([...KATS, ...p.shots.map((x) => x.kat)])].map((k) => [k, sichtbar.filter((x) => x.kat === k)]).filter(([, l]) => l.length);
-    const liste = gruppen.length ? gruppen.map(([k, l]) => h('div', {},
+    const liste = gruppen.length ? gruppen.map(([k, l], nr) => h('div', { class: 'gruppe', style: `--i:${nr}` },
       h('h2', {}, k, h('span', {}, `${l.filter((x) => x.fertig).length}/${l.length}`)),
       h('ul', { class: 'liste' }, l.map((x) => shotZeile(p, x)))))
-      : [h('div', { class: 'leer' }, p.shots.length ? 'Hier ist nichts in dieser Ansicht.' : 'Noch keine Shots. Tipp oben einen ein oder importiere Ideen.')];
+      : [h('div', { class: 'leer' }, h('div', { class: 'leer-bild', 'aria-hidden': 'true' }, p.shots.length ? (ansicht.filter === 'offen' ? '✓' : '○') : '🎥'),
+          h('strong', {}, p.shots.length ? (ansicht.filter === 'offen' ? 'Alles im Kasten' : 'Noch nichts im Kasten') : 'Noch keine Shots'),
+          h('span', {}, p.shots.length ? (ansicht.filter === 'offen' ? 'Stark, keine offenen Shots mehr.' : 'Hak einen Shot ab, dann taucht er hier auf.') : 'Tipp oben einen ein oder hol dir Vorschläge über „Shot-Ideen“.'))];
     return h('div', {}, neu, chips, liste,
       h('div', { class: 'knoepfe', style: 'margin-top:24px' },
         fehltStandard(p).length > 0 && h('button', { class: 'btn', onclick: () => {
@@ -287,9 +303,13 @@
   }
 
   function shotZeile(p, x) {
-    return h('li', { class: 'shot' + (x.fertig ? ' fertig' : '') },
-      h('button', { class: 'haken', 'aria-label': x.fertig ? 'Wieder offen' : 'Im Kasten', onclick: () => { x.fertig = !x.fertig; speichern(); zeige(); } }, x.fertig ? '✓' : ''),
-      h('div', { class: 'inhalt', onclick: () => shotDialog(p, x) },
+    const pop = zuletzt === x.id;
+    return h('li', { class: 'shot' + (x.fertig ? ' fertig' : '') + (pop ? ' pop' : '') },
+      h('button', { class: 'haken', 'aria-label': (x.fertig ? 'Wieder offen: ' : 'Im Kasten: ') + x.titel, 'aria-pressed': !!x.fertig, onclick: () => {
+        x.fertig = !x.fertig; zuletzt = x.id; speichern(); zeige();
+        const s = stand(p); if (x.fertig && s.fertig === s.ges) toast('Alle Shots im Kasten. Starke Arbeit!');
+      } }, x.fertig ? '✓' : ''),
+      h('div', { class: 'inhalt', role: 'button', tabindex: '0', onkeydown: (e) => { if (e.key === 'Enter') shotDialog(p, x); }, onclick: () => shotDialog(p, x) },
         h('div', { class: 'titel' }, x.titel, x.eigen && h('span', { class: 'eigen' }, 'eigen')),
         (x.tag || x.ort || x.notiz) && h('div', { class: 'meta' }, [x.tag && `Tag ${x.tag}`, x.ort, x.notiz].filter(Boolean).join(' · '))));
   }
@@ -328,8 +348,20 @@
 
   // ---------- Dialoge ----------
   function sheet(titel, ...inhalt) {
-    const zu = () => back.remove();
-    const back = h('div', { class: 'overlay', onclick: (e) => { if (e.target === back) zu(); } }, h('div', { class: 'sheet' }, h('h2', {}, titel), inhalt));
+    const vorher = document.activeElement;
+    const taste = (e) => {
+      if (e.key === 'Escape') zu();
+      // Enter in einem Eingabefeld speichert (wie der Hauptknopf)
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { const b = back.querySelector('.btn.primary'); if (b) { e.preventDefault(); b.click(); } }
+    };
+    const zu = () => {
+      document.removeEventListener('keydown', taste);
+      back.classList.add('zu'); setTimeout(() => back.remove(), 200);
+      if (vorher && vorher.focus && document.contains(vorher)) vorher.focus();
+    };
+    const back = h('div', { class: 'overlay', onclick: (e) => { if (e.target === back) zu(); } },
+      h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': titel }, h('div', { class: 'griff', 'aria-hidden': 'true' }), h('h2', {}, titel), inhalt));
+    document.addEventListener('keydown', taste);
     document.body.append(back);
     return zu;
   }
@@ -348,6 +380,7 @@
       infos: h('textarea', { placeholder: 'Recherche, Ideen, Stil …' }),
     };
     f.infos.value = p ? p.infos : '';
+    if (neu) setTimeout(() => f.name.focus(), 60);
     const zu = sheet(neu ? 'Neues Projekt' : 'Projekt bearbeiten',
       lab('Name', f.name), lab('Ort', f.ort),
       h('div', { class: 'paar' }, lab('Von', f.von), lab('Bis', f.bis)),
@@ -382,7 +415,11 @@
           Object.assign(x, { titel, kat: k.value, ort: o.value.trim(), notiz: n.value.trim(), tag: tagWahl.value ? Number(tagWahl.value) : undefined }); speichern(); zu(); zeige();
         } }, 'Speichern'),
         h('button', { class: 'btn', onclick: () => zu() }, 'Abbrechen'),
-        h('button', { class: 'btn danger', onclick: () => { p.shots = p.shots.filter((q) => q !== x); speichern(); zu(); zeige(); } }, 'Löschen')));
+        h('button', { class: 'btn danger', onclick: () => {
+          const pos = p.shots.indexOf(x);
+          p.shots = p.shots.filter((q) => q !== x); speichern(); zu(); zeige();
+          toast('Shot gelöscht', 'Rückgängig', () => { p.shots.splice(pos, 0, x); speichern(); zeige(); });
+        } }, 'Löschen')));
   }
 
   // ---------- Import / Export ----------
@@ -433,6 +470,13 @@
     speichern(); zeige();
   }
 
-  function zeige() { ansicht.projekt ? projektseite() : startseite(); }
+  let letzteAnsicht = '';
+  function zeige() {
+    const schluessel = [ansicht.projekt, ansicht.tab, ansicht.filter].join('|');
+    ansicht.projekt ? projektseite() : startseite();
+    $app.classList.toggle('rein', schluessel !== letzteAnsicht);
+    if (schluessel !== letzteAnsicht && ansicht.projekt !== letzteAnsicht.split('|')[0]) window.scrollTo(0, 0);
+    letzteAnsicht = schluessel; zuletzt = null;
+  }
   zeige();
 })();
