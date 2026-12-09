@@ -1,6 +1,6 @@
 // Version erhöhen, wenn sich Dateien ändern
-const VERSION = 'bucketshot-v4';
-const FILES = ['./', 'hilfe.js', 'push.js', 'zoomsperre.js', 'index.html', 'style.css', 'app.js', 'news.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const VERSION = 'bucketshot-v6';
+const FILES = ['./', 'hilfe.js', 'ziehen.js', 'push.js', 'zoomsperre.js', 'index.html', 'style.css', 'app.js', 'news.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
