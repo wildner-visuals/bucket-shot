@@ -258,6 +258,7 @@
           const n = ergaenzeStandard(p); speichern(); zeige(); toast(`${n} Standard-Shots ergänzt`);
         } }, `Standard-Shots ergänzen (${fehltStandard(p).length})`),
         h('button', { class: 'btn', onclick: () => ideenDialog(p) }, `Shot-Ideen (${ideenFuer(p).length})`),
+        h('button', { class: 'btn', onclick: () => shotlisteKopieren(p) }, 'Shotliste kopieren'),
         h('button', { class: 'btn', onclick: () => projektDialog(p) }, 'Projekt bearbeiten')));
   }
 
@@ -290,7 +291,33 @@
       h('button', { class: 'haken', 'aria-label': x.fertig ? 'Wieder offen' : 'Im Kasten', onclick: () => { x.fertig = !x.fertig; speichern(); zeige(); } }, x.fertig ? '✓' : ''),
       h('div', { class: 'inhalt', onclick: () => shotDialog(p, x) },
         h('div', { class: 'titel' }, x.titel, x.eigen && h('span', { class: 'eigen' }, 'eigen')),
-        (x.ort || x.notiz) && h('div', { class: 'meta' }, [x.ort, x.notiz].filter(Boolean).join(' · '))));
+        (x.tag || x.ort || x.notiz) && h('div', { class: 'meta' }, [x.tag && `Tag ${x.tag}`, x.ort, x.notiz].filter(Boolean).join(' · '))));
+  }
+
+  // Shotliste als Text für den Schnitt: nach Drehtag gruppiert, Haken für „im Kasten“
+  function shotlisteText(p) {
+    const zeile = (x) => `  ${x.fertig ? '[x]' : '[ ]'} ${x.titel}${x.ort ? ' (' + x.ort + ')' : ''}${x.notiz ? ' – ' + x.notiz : ''}`;
+    const tage = [...new Set(p.shots.filter((x) => x.tag).map((x) => x.tag))].sort((a, b) => a - b);
+    const teile = [`${p.name}${p.ort ? ' · ' + p.ort : ''}`, zeitraum(p) + (p.mit ? ' · mit ' + p.mit : ''), ''];
+    tage.forEach((t) => {
+      teile.push(`Tag ${t}`, ...p.shots.filter((x) => x.tag === t).map(zeile), '');
+    });
+    const ohne = p.shots.filter((x) => !x.tag);
+    if (ohne.length) teile.push('Ohne Drehtag', ...ohne.map(zeile), '');
+    teile.push(`Stand: ${stand(p).fertig} von ${stand(p).ges} im Kasten`);
+    return teile.join('\n');
+  }
+  async function shotlisteKopieren(p) {
+    const text = shotlisteText(p);
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Shotliste kopiert');
+    } catch (e) {
+      const ta = h('textarea', { style: 'min-height:200px;font:13px ui-monospace,monospace' });
+      ta.value = text;
+      const zu = sheet('Shotliste', h('p', { class: 'muted' }, 'Zum Kopieren markieren:'), ta, h('div', { class: 'knoepfe' }, h('button', { class: 'btn', onclick: () => zu() }, 'Schließen')));
+      ta.select();
+    }
   }
 
   function infosTab(p) {
@@ -345,11 +372,14 @@
     const k = h('select', {}, [...new Set([...KATS, x.kat])].map((o) => h('option', { value: o, selected: o === x.kat }, o)));
     const o = h('input', { type: 'text', value: x.ort || '', placeholder: 'Wo?' });
     const n = h('textarea', {}); n.value = x.notiz || ''; n.placeholder = 'Kamerawinkel, Licht, Idee …';
-    const zu = sheet('Shot', lab('Shot', t), lab('Kategorie', k), lab('Ort', o), lab('Notiz', n),
+    const tage = Math.min(30, dauerTage(p) >= 99 ? 30 : dauerTage(p));
+    const tagWahl = h('select', {}, [h('option', { value: '' }, 'kein Drehtag'),
+      ...Array.from({ length: tage }, (_, i) => h('option', { value: String(i + 1), selected: x.tag === i + 1 }, `Tag ${i + 1}`))]);
+    const zu = sheet('Shot', lab('Shot', t), lab('Kategorie', k), lab('Drehtag', tagWahl), lab('Ort', o), lab('Notiz', n),
       h('div', { class: 'knoepfe' },
         h('button', { class: 'btn primary', onclick: () => {
           const titel = t.value.trim(); if (!titel) { toast('Der Shot braucht einen Titel'); return; }
-          Object.assign(x, { titel, kat: k.value, ort: o.value.trim(), notiz: n.value.trim() }); speichern(); zu(); zeige();
+          Object.assign(x, { titel, kat: k.value, ort: o.value.trim(), notiz: n.value.trim(), tag: tagWahl.value ? Number(tagWahl.value) : undefined }); speichern(); zu(); zeige();
         } }, 'Speichern'),
         h('button', { class: 'btn', onclick: () => zu() }, 'Abbrechen'),
         h('button', { class: 'btn danger', onclick: () => { p.shots = p.shots.filter((q) => q !== x); speichern(); zu(); zeige(); } }, 'Löschen')));
