@@ -130,6 +130,7 @@
   const ART = { urlaub: 'Urlaub', event: 'Event / Markt', stadt: 'Stadt', natur: 'Natur' };
   const ART_BUCHSTABE = { urlaub: 'u', event: 'e', stadt: 's', natur: 'n' };
 
+  const F = window.fotoSpeicher('bucketshot-fotos'); // eigene Vorbildfotos, nur auf diesem Gerät
   const $app = document.getElementById('app');
   let db = lade();
   let ansicht = { projekt: null, tab: 'shots', filter: 'alle' };
@@ -174,7 +175,7 @@
   // Kurze Meldung unten, optional mit Knopf (z. B. „Rückgängig“)
   function toast(t, knopf, aktion) {
     const el = document.getElementById('toast');
-    el.replaceChildren(h('span', {}, t), knopf && h('button', { class: 'toast-knopf', onclick: () => { clearTimeout(toast.z); el.classList.remove('an'); el.hidden = true; aktion(); } }, knopf));
+    el.replaceChildren(h('span', {}, t), ...(!knopf ? [] : [h('button', { class: 'toast-knopf', onclick: () => { clearTimeout(toast.z); el.classList.remove('an'); el.hidden = true; aktion(); } }, knopf)]));
     el.hidden = false; el.classList.remove('an'); void el.offsetWidth; el.classList.add('an');
     clearTimeout(toast.z); toast.z = setTimeout(() => { el.classList.remove('an'); setTimeout(() => { el.hidden = true; }, 200); }, knopf ? 4500 : 2200);
   }
@@ -268,7 +269,7 @@
       : [h('div', { class: 'leer' }, h('div', { class: 'leer-bild', 'aria-hidden': 'true' }, p.shots.length ? (ansicht.filter === 'offen' ? '✓' : '○') : '🎥'),
           h('strong', {}, p.shots.length ? (ansicht.filter === 'offen' ? 'Alles im Kasten' : 'Noch nichts im Kasten') : 'Noch keine Shots'),
           h('span', {}, p.shots.length ? (ansicht.filter === 'offen' ? 'Stark, keine offenen Shots mehr.' : 'Hak einen Shot ab, dann taucht er hier auf.') : 'Tipp oben einen ein oder hol dir Vorschläge über „Shot-Ideen“.'))];
-    return h('div', {}, neu, chips, liste,
+    return h('div', {}, neu, h('button', { class: 'btn sprich', onclick: () => sprachDialog(p) }, '🎤 Shots einsprechen'), chips, liste,
       h('div', { class: 'knoepfe', style: 'margin-top:24px' },
         fehltStandard(p).length > 0 && h('button', { class: 'btn', onclick: () => {
           const n = ergaenzeStandard(p); speichern(); zeige(); toast(`${n} Standard-Shots ergänzt`);
@@ -302,6 +303,59 @@
         h('button', { class: 'btn', onclick: () => zu() }, 'Schließen')));
   }
 
+  // ---------- Beispielbild: gezeichnete Skizze oder eigenes Foto ----------
+  function shotBild(x, klasse) {
+    const b = h('span', { class: 'bild ' + klasse, 'aria-hidden': 'true' });
+    b.innerHTML = window.ShotBild(x).svg;
+    if (x.foto) F.hole(x.id).then((src) => { if (src) b.replaceChildren(h('img', { src, alt: '' })); }).catch(() => {});
+    return b;
+  }
+
+  // ---------- Shots einsprechen ----------
+  const KAT_WOERTER = [[/drohne|überflug/i, 'Drohne'], [/intro|outro|abspann/i, 'Intro / Outro'], [/zimmer|hotel|balkon|bett|unterkunft|ferienwohnung/i, 'Unterkunft'], [/essen|trink|kaffee|tee|frühstück|teller|becher|restaurant|glühwein|kochen|snack|eis\b/i, 'Essen & Trinken'],
+    [/ankunft|anreise|eingang|ortsschild|koffer|bahnhof|flughafen/i, 'Ankunft'], [/mensch|leute|person|porträt|kinder|freunde|familie|gruppe|lachen/i, 'Menschen'], [/instagram|spiegelung|fotospot/i, 'Instagram-Spot'],
+    [/wander|fahrrad|schwimm|klettern|museum|boot|ski|karussell|laufen|tanzen/i, 'Aktivität'], [/landschaft|sonnen|berg|meer|strand|wald|see\b|fluss|horizont|panorama|totale|wolken|himmel/i, 'Landschaft']];
+  const katVon = (t) => {
+    const bekannt = [...STANDARD_SHOTS, ...IDEEN].find((s) => s.titel.toLowerCase() === t.toLowerCase());
+    return bekannt ? bekannt.kat : (KAT_WOERTER.find(([re]) => re.test(t)) || [0, 'B-Roll'])[1];
+  };
+  // Aus Gesprochenem einzelne Shots machen: Trennung bei Komma, Punkt, „nächster Shot“, „und dann“
+  const zerlegen = (t) => t.split(/[,;\n]|\.(?:\s|$)|\b(?:nächster|neuer|weiterer)\s+(?:shot|schott|clip)\b:?|\b(?:und dann|und danach|außerdem)\b/i)
+    .map((s) => s.trim().replace(/^(?:und|dann|noch|ich (?:will|brauche|möchte)|ein(?:e|en)?\s+shot\s+(?:von|vom))\s+/i, '').replace(/[.!?]+$/, '')).filter((s) => s.length > 1).map((s) => s[0].toUpperCase() + s.slice(1));
+  function sprachDialog(p) {
+    const ta = h('textarea', { placeholder: 'z. B. Glühwein dampft im Gegenlicht, nächster Shot Füße im Schnee, nächster Shot Drohne über dem Markt', 'aria-label': 'Gesprochener Text', oninput: () => vorschau() });
+    const liste = h('div', { class: 'erkannt' });
+    let gewaehlt = {};
+    const vorschau = () => {
+      const l = zerlegen(ta.value);
+      liste.replaceChildren(...(l.length ? [h('h2', {}, `${l.length} ${l.length === 1 ? 'Shot' : 'Shots'} erkannt`)] : []), ...l.map((t) => h('div', { class: 'erkannt-zeile' }, shotBild({ titel: t, kat: gewaehlt[t] || katVon(t) }, 'klein'), h('span', {}, t),
+        h('select', { 'aria-label': `Kategorie für ${t}`, onchange: (e) => { gewaehlt[t] = e.target.value; } }, KATS.map((k) => h('option', { value: k, selected: k === (gewaehlt[t] || katVon(t)) }, k))))));
+    };
+    let vorher = '';
+    const knopf = h('button', { class: 'btn mikro', type: 'button', onclick: () => {
+      if (d.laeuft) return d.stopp();
+      vorher = ta.value.trim();
+      if (d.start()) malen(); else ta.focus();
+    } });
+    const malen = () => { knopf.textContent = d.laeuft ? '■ Fertig gesprochen' : '🎤 Sprechen'; knopf.classList.toggle('an', d.laeuft); };
+    const d = new window.Diktat({ text: (t) => { ta.value = vorher ? `${vorher}, ${t}` : t; vorschau(); }, ende: () => malen(), hinweis: (t) => { toast(t); ta.focus(); } });
+    malen();
+    const zu = sheet('Shots einsprechen',
+      h('p', { class: 'muted', style: 'margin-bottom:10px;font-size:.9rem' }, 'Sag mehrere Shots hintereinander, getrennt mit „nächster Shot“.'),
+      knopf, ta, liste,
+      h('div', { class: 'knoepfe' },
+        h('button', { class: 'btn primary', onclick: () => {
+          const l = zerlegen(ta.value).filter((t) => !vorhanden(p, t));
+          if (!l.length) { toast(ta.value.trim() ? 'Die Shots sind schon in der Liste' : 'Noch nichts eingesprochen'); return; }
+          d.stopp();
+          l.forEach((t) => p.shots.push({ id: id(), titel: t, kat: gewaehlt[t] || katVon(t), ort: '', notiz: '', fertig: false, eigen: true }));
+          speichern(); zu(); zeige(); toast(`${l.length} ${l.length === 1 ? 'Shot' : 'Shots'} hinzugefügt`);
+        } }, 'Übernehmen'),
+        h('button', { class: 'btn', onclick: () => zu() }, 'Abbrechen')),
+      h('p', { class: 'muted', style: 'margin-top:10px;font-size:.82rem' }, 'Die Spracherkennung kommt vom Browser (Apple oder Google), die App selbst speichert keinen Ton.'));
+    sheet.beimSchliessen = () => d.stopp();
+  }
+
   function shotZeile(p, x) {
     const pop = zuletzt === x.id;
     return h('li', { class: 'shot' + (x.fertig ? ' fertig' : '') + (pop ? ' pop' : '') },
@@ -311,7 +365,8 @@
       } }, x.fertig ? '✓' : ''),
       h('div', { class: 'inhalt', role: 'button', tabindex: '0', onkeydown: (e) => { if (e.key === 'Enter') shotDialog(p, x); }, onclick: () => shotDialog(p, x) },
         h('div', { class: 'titel' }, x.titel, x.eigen && h('span', { class: 'eigen' }, 'eigen')),
-        (x.tag || x.ort || x.notiz) && h('div', { class: 'meta' }, [x.tag && `Tag ${x.tag}`, x.ort, x.notiz].filter(Boolean).join(' · '))));
+        (x.tag || x.ort || x.notiz) && h('div', { class: 'meta' }, [x.tag && `Tag ${x.tag}`, x.ort, x.notiz].filter(Boolean).join(' · '))),
+      h('button', { class: 'bild-knopf', 'aria-label': `Beispielbild: ${x.titel}`, onclick: () => shotDialog(p, x) }, shotBild(x, 'klein')));
   }
 
   // Shotliste als Text für den Schnitt: nach Drehtag gruppiert, Haken für „im Kasten“
@@ -354,8 +409,10 @@
       // Enter in einem Eingabefeld speichert (wie der Hauptknopf)
       if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { const b = back.querySelector('.btn.primary'); if (b) { e.preventDefault(); b.click(); } }
     };
+    sheet.beimSchliessen = null;
     const zu = () => {
       document.removeEventListener('keydown', taste);
+      if (sheet.beimSchliessen) { sheet.beimSchliessen(); sheet.beimSchliessen = null; }
       back.classList.add('zu'); setTimeout(() => back.remove(), 200);
       if (vorher && vorher.focus && document.contains(vorher)) vorher.focus();
     };
@@ -388,6 +445,7 @@
       h('div', { class: 'knoepfe' },
         h('button', { class: 'btn primary', onclick: () => {
           const name = f.name.value.trim(); if (!name) { toast('Bitte einen Namen eintragen'); return; }
+          if (f.von.value && f.bis.value && f.bis.value < f.von.value) { toast('Das Ende liegt vor dem Anfang'); return; }
           const daten = { name, ort: f.ort.value.trim(), von: f.von.value, bis: f.bis.value, mit: f.mit.value.trim(), art: f.art.value, infos: f.infos.value.trim() };
           if (neu) { const np = { id: id(), shots: [], ...daten }; ergaenzeStandard(np); db.projekte.push(np); ansicht = { projekt: np.id, tab: 'shots', filter: 'alle' }; }
           else Object.assign(p, daten);
@@ -396,6 +454,7 @@
         h('button', { class: 'btn', onclick: () => zu() }, 'Abbrechen'),
         !neu && h('button', { class: 'btn danger', onclick: () => {
           if (!confirm(`„${p.name}“ mit allen Shots löschen?`)) return;
+          p.shots.filter((s) => s.foto).forEach((s) => F.weg(s.id).catch(() => {}));
           db.projekte = db.projekte.filter((q) => q !== p); ansicht.projekt = null; speichern(); zu(); zeige();
         } }, 'Löschen')));
   }
@@ -408,16 +467,36 @@
     const tage = Math.min(30, dauerTage(p) >= 99 ? 30 : dauerTage(p));
     const tagWahl = h('select', {}, [h('option', { value: '' }, 'kein Drehtag'),
       ...Array.from({ length: tage }, (_, i) => h('option', { value: String(i + 1), selected: x.tag === i + 1 }, `Tag ${i + 1}`))]);
-    const zu = sheet('Shot', lab('Shot', t), lab('Kategorie', k), lab('Drehtag', tagWahl), lab('Ort', o), lab('Notiz', n),
+    const skizze = window.ShotBild(x);
+    const rahmen = h('div', { class: 'vorbild' });
+    let neuesFoto; // undefined = unverändert, null = entfernen, Text = neues Bild
+    const datei = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async (e) => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { neuesFoto = await F.verkleinern(f, 1200); bildMalen(); } catch (err) { toast(err.message); }
+    } });
+    const bildMalen = () => {
+      const hat = neuesFoto !== undefined ? !!neuesFoto : !!x.foto;
+      const b = neuesFoto ? h('span', { class: 'bild gross' }, h('img', { src: neuesFoto, alt: '' })) : shotBild(neuesFoto === null ? { ...x, foto: false } : x, 'gross');
+      if (!hat) b.classList.add('drittel');
+      rahmen.replaceChildren(b, h('p', {}, hat ? 'Dein Vorbild. Es bleibt nur auf diesem Gerät.' : skizze.tipp),
+        h('div', { class: 'knoepfe' }, h('button', { class: 'btn', onclick: () => datei.click() }, hat ? 'Anderes Foto' : '📷 Eigenes Vorbild'), hat && h('button', { class: 'btn danger', onclick: () => { neuesFoto = null; bildMalen(); } }, 'Foto entfernen')), datei);
+    };
+    bildMalen();
+    const zu = sheet('Shot', rahmen, lab('Shot', t), lab('Kategorie', k), lab('Drehtag', tagWahl), lab('Ort', o), lab('Notiz', n),
       h('div', { class: 'knoepfe' },
-        h('button', { class: 'btn primary', onclick: () => {
+        h('button', { class: 'btn primary', onclick: async () => {
           const titel = t.value.trim(); if (!titel) { toast('Der Shot braucht einen Titel'); return; }
+          try {
+            if (neuesFoto) { await F.setze(x.id, neuesFoto); x.foto = true; }
+            else if (neuesFoto === null && x.foto) { await F.weg(x.id); delete x.foto; }
+          } catch (e) { toast('Das Foto ließ sich nicht speichern'); return; }
           Object.assign(x, { titel, kat: k.value, ort: o.value.trim(), notiz: n.value.trim(), tag: tagWahl.value ? Number(tagWahl.value) : undefined }); speichern(); zu(); zeige();
         } }, 'Speichern'),
         h('button', { class: 'btn', onclick: () => zu() }, 'Abbrechen'),
         h('button', { class: 'btn danger', onclick: () => {
           const pos = p.shots.indexOf(x);
           p.shots = p.shots.filter((q) => q !== x); speichern(); zu(); zeige();
+          if (x.foto) setTimeout(() => { if (!p.shots.includes(x)) F.weg(x.id).catch(() => {}); }, 5500);
           toast('Shot gelöscht', 'Rückgängig', () => { p.shots.splice(pos, 0, x); speichern(); zeige(); });
         } }, 'Löschen')));
   }
@@ -450,7 +529,7 @@
       (q.shots || []).forEach((s) => {
         const titel = String(typeof s === 'string' ? s : s.titel || '').trim();
         if (!titel || p.shots.some((e) => e.titel.toLowerCase() === titel.toLowerCase())) return;
-        p.shots.push({ id: id(), titel, kat: (s && s.kat) || 'Sonstiges', ort: (s && s.ort) || '', notiz: (s && s.notiz) || '', fertig: !!(s && s.fertig), eigen: !!(s && s.eigen) });
+        p.shots.push({ id: id(), titel, kat: (s && s.kat) || 'Sonstiges', ort: (s && s.ort) || '', notiz: (s && s.notiz) || '', fertig: !!(s && s.fertig), eigen: !!(s && s.eigen), ...(s && Number(s.tag) > 0 ? { tag: Number(s.tag) } : {}) });
         neuS++;
       });
     });

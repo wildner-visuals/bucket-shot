@@ -1,13 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-09-feinschliff';
+  const NEWS_ID = '2026-12-17-sprache-bilder';
   const TITLE = 'Neu: Bucket Shot';
   const NEWS = [
-    ['Abhaken mit Schwung:', 'Der Haken springt kurz auf, der Fortschrittsbalken wächst mit. Bei 100 % gibt es ein kleines Lob.'],
-    ['Größere Tipp-Flächen:', 'Haken, Knöpfe und Filter sind jetzt mindestens 44 px groß, der aktive Filter und Tab sind klar markiert.'],
-    ['Rückgängig:', 'Shot aus Versehen gelöscht? Unten auf „Rückgängig“ tippen.'],
-    ['Fenster:', 'Gleiten weich hoch, schließen mit Esc oder Tipp daneben, Enter speichert.'],
+    ['Einsprechen:', 'Tipp auf „Shots einsprechen“ und sag mehrere hintereinander, getrennt mit „nächster Shot“. Die Kategorie erkennt die App selbst.'],
+    ['Beispielbild:', 'Jeder Shot zeigt eine Skizze vom Bildaufbau mit kurzem Tipp. Antippen macht sie groß.'],
+    ['Eigenes Vorbild:', 'Statt der Skizze kannst du ein eigenes Foto hinterlegen. Es bleibt nur auf deinem Gerät.'],
   ];
   const KEY = 'bucketshot.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
