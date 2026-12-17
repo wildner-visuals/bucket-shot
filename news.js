@@ -1,9 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-17-optik-2';
+  const NEWS_ID = '2026-12-18-zufall';
   const TITLE = 'Neu: Bucket Shot';
   const NEWS = [
+    ['Was drehe ich jetzt?', 'Ein Tipp zieht dir einen offenen Shot, wenn du nicht weißt, womit du anfangen sollst.'],
     ['Filmstreifen:', 'Jedes Projekt zeigt auf der Startseite die nächsten offenen Motive und den Fortschritt in Prozent.'],
     ['Shot-Ideen:', 'Die Vorschläge zum Ankreuzen werden wieder richtig angezeigt.'],
     ['Aufgeräumt:', 'Ruhigere Farben in den Skizzen, klarere Auswahl, und „Speichern“ bleibt in langen Fenstern immer sichtbar.'],

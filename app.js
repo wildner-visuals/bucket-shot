@@ -266,6 +266,16 @@
     $app.replaceChildren(kopf, inhalt);
   }
 
+  // Zieht einen offenen Shot, nie zweimal hintereinander denselben
+  let letzterZufall = null;
+  function zufallsShot(p) {
+    const offen = p.shots.filter((x) => !x.fertig && x.id !== letzterZufall);
+    if (!offen.length) return;
+    const x = offen[Math.floor(Math.random() * offen.length)];
+    letzterZufall = x.id;
+    toast(`Jetzt: ${x.titel} (${x.kat})`);
+  }
+
   function shotsTab(p) {
     const feld = h('input', { type: 'text', placeholder: 'Neuer Shot', 'aria-label': 'Neuer Shot', enterkeyhint: 'done', autocomplete: 'off' });
     const kat = h('select', { 'aria-label': 'Kategorie' }, KATS.map((k) => h('option', { value: k, selected: k === 'B-Roll' }, k)));
@@ -294,6 +304,7 @@
           const n = ergaenzeStandard(p); speichern(); zeige(); toast(`${n} Standard-Shots ergänzt`);
         } }, `Standard-Shots ergänzen (${fehltStandard(p).length})`),
         h('button', { class: 'btn', onclick: () => ideenDialog(p) }, `Shot-Ideen (${ideenFuer(p).length})`),
+        p.shots.filter((x) => !x.fertig).length > 1 && h('button', { class: 'btn', onclick: () => zufallsShot(p) }, '🎲 Was drehe ich jetzt?'),
         h('button', { class: 'btn', onclick: () => shotlisteKopieren(p) }, 'Shotliste kopieren'),
         h('button', { class: 'btn', onclick: () => projektDialog(p) }, 'Projekt bearbeiten')));
   }
