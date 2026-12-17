@@ -1,21 +1,23 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-17-sprache-bilder';
+  const NEWS_ID = '2026-12-17-optik-2';
   const TITLE = 'Neu: Bucket Shot';
   const NEWS = [
-    ['Einsprechen:', 'Tipp auf „Shots einsprechen“ und sag mehrere hintereinander, getrennt mit „nächster Shot“. Die Kategorie erkennt die App selbst.'],
-    ['Beispielbild:', 'Jeder Shot zeigt eine Skizze vom Bildaufbau mit kurzem Tipp. Antippen macht sie groß.'],
-    ['Eigenes Vorbild:', 'Statt der Skizze kannst du ein eigenes Foto hinterlegen. Es bleibt nur auf deinem Gerät.'],
+    ['Filmstreifen:', 'Jedes Projekt zeigt auf der Startseite die nächsten offenen Motive und den Fortschritt in Prozent.'],
+    ['Shot-Ideen:', 'Die Vorschläge zum Ankreuzen werden wieder richtig angezeigt.'],
+    ['Aufgeräumt:', 'Ruhigere Farben in den Skizzen, klarere Auswahl, und „Speichern“ bleibt in langen Fenstern immer sichtbar.'],
   ];
   const KEY = 'bucketshot.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
   const el = (tag, style, text) => { const n = document.createElement(tag); if (style) n.style.cssText = style; if (text) n.textContent = text; return n; };
-  const back = el('div', 'position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px');
-  const card = el('div', 'max-width:420px;width:100%;max-height:85vh;overflow:auto;background:#161932;color:#f4f5ff;border-radius:22px;padding:22px 20px;font:15px/1.45 system-ui,sans-serif');
-  card.append(el('h2', 'margin:0 0 12px;font-size:1.2rem', TITLE));
-  NEWS.forEach(([k, v]) => { const p = el('p', 'margin:0 0 10px'); p.append(el('strong', '', k + ' '), document.createTextNode(v)); card.append(p); });
-  const ok = el('button', 'width:100%;margin-top:6px;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#5ef2c2,#38d6ff);color:#0b0d1e;font:700 16px system-ui,sans-serif;cursor:pointer', 'Alles klar');
+  // Gleiche Klassen wie die übrigen Fenster
+  const back = el('div', 'z-index:30'); back.className = 'overlay';
+  const card = el('div'); card.className = 'sheet neuig'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', TITLE);
+  const griff = el('div'); griff.className = 'griff';
+  card.append(griff, el('h2', '', TITLE));
+  NEWS.forEach(([k, v]) => { const p = el('p'); p.append(el('strong', '', k + ' '), document.createTextNode(v)); card.append(p); });
+  const ok = el('button', '', 'Alles klar'); ok.className = 'btn primary';
   ok.addEventListener('click', () => { try { localStorage.setItem(KEY, NEWS_ID); } catch (e) {} back.remove(); });
   card.append(ok); back.append(card); document.body.append(back);
 })();
