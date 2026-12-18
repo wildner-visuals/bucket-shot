@@ -276,6 +276,24 @@
     toast(`Jetzt: ${x.titel} (${x.kat})`);
   }
 
+  // Drehliste als Text: offene Shots, nach Kategorie und Ort
+  async function drehlisteTeilen(p) {
+    const offen = p.shots.filter((s) => !s.fertig);
+    const kats = [...new Set(offen.map((s) => s.kat))];
+    const zeilen = kats.flatMap((k) => [`${k}:`, ...offen.filter((s) => s.kat === k).map((s) => `- ${s.titel}${s.ort ? ` (${s.ort})` : ''}`), '']);
+    const text = `Drehliste ${p.name || p.titel || ''}\n` + (offen.length ? zeilen.join('\n') : 'Alle Shots sind im Kasten.');
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Drehliste kopiert'); } }
+    catch (e) { if (e.name !== 'AbortError') toast('Teilen ging nicht.'); }
+  }
+  // Projekt als Vorlage: gleiche Shots, alle wieder offen
+  function projektKopieren(p) {
+    const kopie = { ...p, id: id(), shots: p.shots.map((s) => ({ ...s, id: id(), fertig: false })) };
+    if ('name' in p) kopie.name = `${p.name} (Kopie)`;
+    if ('titel' in p) kopie.titel = `${p.titel} (Kopie)`;
+    db.projekte.push(kopie);
+    ansicht.projekt = kopie.id;
+    speichern(); zeige(); toast('Projekt kopiert');
+  }
   function shotsTab(p) {
     const feld = h('input', { type: 'text', placeholder: 'Neuer Shot', 'aria-label': 'Neuer Shot', enterkeyhint: 'done', autocomplete: 'off' });
     const kat = h('select', { 'aria-label': 'Kategorie' }, KATS.map((k) => h('option', { value: k, selected: k === 'B-Roll' }, k)));
@@ -289,7 +307,9 @@
     feld.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
     const neu = h('div', { class: 'neu' }, feld, h('button', { class: 'btn primary', onclick: add, 'aria-label': 'Hinzufügen' }, '+'));
     const chips = h('div', { class: 'chips' }, [['alle', 'Alle'], ['offen', 'Offen'], ['fertig', 'Im Kasten']].map(([f, l]) =>
-      h('button', { class: 'chip', 'aria-pressed': ansicht.filter === f, onclick: () => { ansicht.filter = f; zeige(); } }, l)));
+      h('button', { class: 'chip', 'aria-pressed': ansicht.filter === f, onclick: () => { ansicht.filter = f; zeige(); } }, l)),
+      h('button', { class: 'chip', onclick: () => drehlisteTeilen(p) }, 'Drehliste teilen'),
+      h('button', { class: 'chip', onclick: () => projektKopieren(p) }, 'Als Vorlage kopieren'));
     const sichtbar = p.shots.filter((x) => ansicht.filter === 'alle' || (ansicht.filter === 'fertig') === !!x.fertig);
     const gruppen = [...new Set([...KATS, ...p.shots.map((x) => x.kat)])].map((k) => [k, sichtbar.filter((x) => x.kat === k)]).filter(([, l]) => l.length);
     const liste = gruppen.length ? gruppen.map(([k, l], nr) => h('div', { class: 'gruppe', style: `--i:${nr}` },

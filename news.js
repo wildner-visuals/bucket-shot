@@ -1,9 +1,11 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-18-zufall';
+  const NEWS_ID = '2026-12-18-drehliste';
   const TITLE = 'Neu: Bucket Shot';
   const NEWS = [
+    ['Drehliste teilen:', 'Die offenen Shots als Text, nach Kategorie und Ort sortiert.'],
+    ['Als Vorlage kopieren:', 'Ein Projekt mit denselben Shots, alle wieder offen, für die nächste Reise.'],
     ['Was drehe ich jetzt?', 'Ein Tipp zieht dir einen offenen Shot, wenn du nicht weißt, womit du anfangen sollst.'],
     ['Filmstreifen:', 'Jedes Projekt zeigt auf der Startseite die nächsten offenen Motive und den Fortschritt in Prozent.'],
     ['Shot-Ideen:', 'Die Vorschläge zum Ankreuzen werden wieder richtig angezeigt.'],
