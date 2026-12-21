@@ -14,3 +14,6 @@
 - Fehler behoben: „Shot-Ideen“ zeigte statt der Vorschläge „[object HTMLDivElement]“, weil Listen nur eine Ebene tief aufgelöst wurden.
 - Symbol: Klappe neu und mittig gezeichnet, randlos für iOS.
 - Offen: auf einem echten iPhone ansehen.
+
+## 21.12.2026 Feinschliff-Durchgang
+- Knöpfe reagieren beim Antippen, sauberere Überschriften, sichtbarer Tastaturfokus; wo vorhanden: Support/Account scrollen mit statt zu verdecken, Anmelde-Tor in App-Farbe mit Symbol. Warum: Julius wollte alle Apps schöner und feiner. Geprüft: Mac (headless, erfundene Daten), nicht am iPhone.
