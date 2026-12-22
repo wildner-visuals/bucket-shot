@@ -17,3 +17,9 @@
 
 ## 21.12.2026 Feinschliff-Durchgang
 - Knöpfe reagieren beim Antippen, sauberere Überschriften, sichtbarer Tastaturfokus; wo vorhanden: Support/Account scrollen mit statt zu verdecken, Anmelde-Tor in App-Farbe mit Symbol. Warum: Julius wollte alle Apps schöner und feiner. Geprüft: Mac (headless, erfundene Daten), nicht am iPhone.
+
+## 22.12.2026, tiefe Prüfung (v20)
+- Behoben: Doppeltippen auf Speichern legte Projekte oder Ideen doppelt an; erneuter Import hängte die Infos immer wieder an; „Als Vorlage kopieren“ verlor die eigenen Fotos; ein kurz gewordener Zeitraum löschte beim Speichern den Drehtag; gleiche Shot-Titel ließen sich doppelt eintippen.
+- Ergänzt: Drehtag von heute im laufenden Projekt, „Im Kasten“ direkt am gezogenen Shot, Startseite nach Datum sortiert. Warum: weniger Suchen beim Dreh.
+- Aufgeräumt: Teilen und Vorlage aus der Filterleiste nach unten (Filter und Aktionen waren vermischt); langer Projektname lag unter dem Account-Knopf.
+- Offen: nicht am iPhone getestet; Foto-Kopie nur ohne echtes Foto geprüft.
