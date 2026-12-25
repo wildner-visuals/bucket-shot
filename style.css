@@ -155,3 +155,6 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 /* Lange Wörter und Links umbrechen, sonst läuft Text aus Karten und Listen */
 h1,.sub,.karte .t,.shot .titel,.shot .meta,.infos,.erkannt-zeile span{overflow-wrap:anywhere}
 .erkannt-zeile{grid-template-columns:66px minmax(0,1fr)}
+
+/* Bei offenem Fenster steht die Meldung über den Knöpfen, nicht darauf */
+body:has(.overlay:not(.zu)) #toast{bottom:calc(env(safe-area-inset-bottom) + 92px)}
