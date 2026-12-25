@@ -1,3 +1,7 @@
+## 25.12.2026: Optik-Prüfrunde (bucketshot-v28)
+- Hinter der Uhr liegt beim Scrollen ein ruhiger Verlauf in Hintergrundfarbe (nur als Home-Bildschirm-App sichtbar). Warum: Inhalt lief unter die Uhrzeit und war dort schwer lesbar.
+- Geprüft am Mac in Handybreite mit nachgebauter Statusleiste, ohne Netz. Nicht geprüft: iPhone, angemeldet mit echten Daten.
+
 ## 24.12.2026: Fehlerbehebung (bucketshot-v27)
 - Zweimal gesprochener Shot wird nur einmal eingetragen. Warum: stand sonst doppelt in der Liste.
 - Geprüft am Mac mit erfundenen Daten, nicht am iPhone.
