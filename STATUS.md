@@ -1,3 +1,8 @@
+## 29.12.2026: Anmelden und Netzausfall ohne Datenverlust
+- Erstes Anmelden mit Code fragt nach, wenn auf dem Gerät schon eigene Daten liegen; dann wird zusammengeführt. Warum: sie wurden still ersetzt.
+- Bricht beim ersten Erstellen das Netz weg, bleiben die Daten als ungesendet gemerkt. Warum: Abmelden konnte sie löschen.
+- Geprüft in headless Chrome mit nachgebauter Datenbank und erfundenen Daten. Nicht geprüft: iPhone.
+
 ## 29.12.2026: Design-Runde (bucketshot-v31)
 - Stand „x von y im Kasten“ bleibt beim Scrollen oben, beim Abhaken fliegt ein Punkt dorthin, am Ende „Alles im Kasten“ mit Haken. Warum: beim Dreh sieht man sofort, was offen ist.
 - Startseite mit einer Hauptaktion, Mint als einziger Akzent statt Verlauf. Warum: klare Hauptaufgabe, die Skizzen bleiben das Farbige.
