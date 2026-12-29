@@ -1,3 +1,9 @@
+## 29.12.2026: Design-Runde (bucketshot-v31)
+- Stand „x von y im Kasten“ bleibt beim Scrollen oben, beim Abhaken fliegt ein Punkt dorthin, am Ende „Alles im Kasten“ mit Haken. Warum: beim Dreh sieht man sofort, was offen ist.
+- Startseite mit einer Hauptaktion, Mint als einziger Akzent statt Verlauf. Warum: klare Hauptaufgabe, die Skizzen bleiben das Farbige.
+- `feinschliff.js` und Link-Vorschau eingebaut.
+- Geprüft am Mac (390 px, erfundene Daten, ohne Netz). Nicht geprüft: iPhone.
+
 ## 25.12.2026: Optik-Prüfrunde (bucketshot-v28)
 - Hinter der Uhr liegt beim Scrollen ein ruhiger Verlauf in Hintergrundfarbe (nur als Home-Bildschirm-App sichtbar). Warum: Inhalt lief unter die Uhrzeit und war dort schwer lesbar.
 - Offene Fenster liegen jetzt über den Knöpfen „Support“ und „Code/Account“. Warum: die Knöpfe lagen oben auf dem geöffneten Formular.
